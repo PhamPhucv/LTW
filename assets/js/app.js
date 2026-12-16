@@ -1,91 +1,57 @@
+'use strict';
 
-$(document).ready(function () {
-    const csrfToken = $('meta[name="csrf-token"]').attr('content');
-    if (csrfToken) {
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': csrfToken
-            }
+// Bootstrap client validation
+document.querySelectorAll('.needs-validation').forEach((form) => {
+    const validateField = (field) => {
+        field.setCustomValidity('');
+        if (field.type !== 'password' && typeof field.value === 'string' && field.required && !field.value.trim()) {
+            field.setCustomValidity('Vui lòng nhập thông tin.');
+        }
+        if (field.type === 'tel' && field.value && !/^\+?[0-9][0-9 .\-]{7,18}[0-9]$/.test(field.value.trim())) {
+            field.setCustomValidity('Số điện thoại không hợp lệ.');
+        }
+        const feedback = field.parentElement.querySelector('.invalid-feedback');
+        if (feedback && !field.validity.valid) {
+            feedback.textContent = field.validationMessage;
+        }
+    };
+    form.querySelectorAll('input, select, textarea').forEach((field) => {
+        field.addEventListener('input', () => {
+            field.classList.remove('is-invalid');
+            validateField(field);
         });
-    }
+        field.addEventListener('change', () => validateField(field));
+    });
+    form.addEventListener('submit', (event) => {
+        form.querySelectorAll('input, select, textarea').forEach(validateField);
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+            form.querySelector(':invalid')?.focus();
+        }
+        form.classList.add('was-validated');
+    });
 });
 
-function showToast(message, type = 'success') {
-    const toastEl = document.getElementById('liveToast');
-    const toastMessage = document.getElementById('toastMessage');
-    const toastIcon = document.getElementById('toastIcon');
-
-    if (!toastEl) return;
-
-    toastEl.className = 'toast align-items-center border-0 shadow-lg text-white';
-    toastIcon.className = 'bi me-2 fs-5';
-
-    switch (type) {
-        case 'success':
-            toastEl.classList.add('bg-success');
-            toastIcon.classList.add('bi-check-circle-fill');
-            break;
-        case 'danger':
-        case 'error':
-            toastEl.classList.add('bg-danger');
-            toastIcon.classList.add('bi-exclamation-triangle-fill');
-            break;
-        case 'warning':
-            toastEl.classList.add('bg-warning', 'text-dark');
-            toastIcon.classList.add('bi-exclamation-circle-fill');
-            break;
-        case 'info':
-        default:
-            toastEl.classList.add('bg-primary');
-            toastIcon.classList.add('bi-info-circle-fill');
-            break;
-    }
-
-    toastMessage.textContent = message;
-    const toast = new bootstrap.Toast(toastEl, { delay: 3500 });
-    toast.show();
-}
-
-function debounce(func, wait = 300) {
-    let timeout;
-    return function (...args) {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(this, args), wait);
+// Tính tổng tiền ước tính khi tạo đơn hàng
+const estimate = document.getElementById('orderEstimate');
+if (estimate) {
+    const product = document.getElementById('id_san_pham');
+    const quantity = document.getElementById('so_luong');
+    const display = document.getElementById('orderTotal');
+    const format = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
+    const updateTotal = () => {
+        const price = Number(product?.selectedOptions[0]?.dataset.price || 0);
+        const count = Number(quantity?.value || 0);
+        if (!product?.value || !Number.isInteger(count) || count < 1 || count > 100000) {
+            display.textContent = '—';
+            return;
+        }
+        const unchanged = estimate.dataset.product === product.value && Number(estimate.dataset.quantity) === count;
+        const total = unchanged ? Number(estimate.dataset.total) : price * count;
+        display.textContent = format.format(total);
     };
-}
-
-function escapeHtml(text) {
-    if (!text && text !== 0) return '';
-    return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-function formatDateVN(dateStr) {
-    if (!dateStr) return '-';
-    const parts = dateStr.split('-');
-    if (parts.length === 3) {
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
-}
-
-function formatDateTimeVN(dateTimeStr) {
-    if (!dateTimeStr) return '-';
-    const d = new Date(dateTimeStr.replace(' ', 'T'));
-    if (isNaN(d.getTime())) return dateTimeStr;
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    const hours = String(d.getHours()).padStart(2, '0');
-    const minutes = String(d.getMinutes()).padStart(2, '0');
-    return `${day}/${month}/${year} ${hours}:${minutes}`;
+    product?.addEventListener('change', updateTotal);
+    quantity?.addEventListener('input', updateTotal);
+    updateTotal();
 }

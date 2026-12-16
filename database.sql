@@ -1,166 +1,236 @@
+-- QUẢN LÝ KHÁCH HÀNG & BÁN HÀNG (KHÁCH HÀNG 360): tương thích MySQL 8 / MariaDB 10.4+.
+-- Import vào cơ sở dữ liệu mới. Không DROP để tránh xóa dữ liệu đang có.
+-- Admin: admin / DemoBTL@2026. Hash tạo bằng PHP password_hash(PASSWORD_DEFAULT).
+CREATE DATABASE quan_ly_khach_hang CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE quan_ly_khach_hang;
+SET NAMES utf8mb4;
 
-CREATE DATABASE IF NOT EXISTS `customer_db`
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
+CREATE TABLE tai_khoan (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ten_dang_nhap VARCHAR(50) NOT NULL UNIQUE,
+    mat_khau VARCHAR(255) NOT NULL,
+    ho_ten VARCHAR(100) NOT NULL,
+    vai_tro ENUM('admin', 'nhan_vien') NOT NULL DEFAULT 'nhan_vien',
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 
-USE `customer_db`;
+CREATE TABLE nhom_khach_hang (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ten_nhom VARCHAR(100) NOT NULL UNIQUE,
+    is_default TINYINT NOT NULL DEFAULT 0,
+    mo_ta TEXT NULL
+) ENGINE=InnoDB;
 
-SET FOREIGN_KEY_CHECKS = 0;
+CREATE TABLE khach_hang (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ho_ten VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    mat_khau VARCHAR(255) NULL,
+    so_dien_thoai VARCHAR(20) NOT NULL,
+    UNIQUE KEY uq_customer_phone (so_dien_thoai),
+    dia_chi VARCHAR(255) NULL,
+    ngay_sinh DATE NULL,
+    gioi_tinh ENUM('Nam', 'Nữ', 'Khác') NOT NULL,
+    id_nhom INT UNSIGNED NOT NULL,
+    trang_thai ENUM('hoat_dong', 'bi_khoa', 'da_xoa') NOT NULL DEFAULT 'hoat_dong',
+    tong_chi_tieu DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+    hang_thanh_vien ENUM('dong', 'bac', 'vang', 'vip') NOT NULL DEFAULT 'dong',
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_khach_hang_ten (ho_ten),
+    INDEX idx_khach_hang_sdt (so_dien_thoai),
+    INDEX idx_khach_hang_ngay_tao (ngay_tao),
+    INDEX idx_khach_hang_trang_thai (trang_thai),
+    INDEX idx_khach_hang_hang (hang_thanh_vien),
+    CONSTRAINT fk_khach_hang_nhom FOREIGN KEY (id_nhom) REFERENCES nhom_khach_hang(id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB;
 
-DROP TABLE IF EXISTS `activity_logs`;
-DROP TABLE IF EXISTS `care_notes`;
-DROP TABLE IF EXISTS `customers`;
-DROP TABLE IF EXISTS `customer_groups`;
-DROP TABLE IF EXISTS `users`;
+CREATE TABLE san_pham (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ten_san_pham VARCHAR(150) NOT NULL,
+    gia DECIMAL(15,2) NOT NULL,
+    hinh_anh VARCHAR(255) NULL,
+    mo_ta TEXT NULL,
+    CONSTRAINT chk_san_pham_gia CHECK (gia > 0 AND gia <= 999999999.99)
+) ENGINE=InnoDB;
 
-SET FOREIGN_KEY_CHECKS = 1;
+CREATE TABLE don_hang (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_khach_hang INT UNSIGNED NOT NULL,
+    id_san_pham INT UNSIGNED NOT NULL,
+    so_luong INT UNSIGNED NOT NULL,
+    tong_tien DECIMAL(15,2) NOT NULL,
+    ma_don VARCHAR(64) NULL,
+    ma_dot_dat VARCHAR(64) NULL,
+    don_gia DECIMAL(15,2) NULL,
+    chiet_khau_phan_tram TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    ten_san_pham_snapshot VARCHAR(150) NULL,
+    ho_ten_snapshot VARCHAR(100) NULL,
+    email_snapshot VARCHAR(150) NULL,
+    so_dien_thoai_snapshot VARCHAR(20) NULL,
+    dia_chi_snapshot VARCHAR(255) NULL,
+    dat_luc DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    giao_luc DATETIME NULL,
+    hoan_thanh_luc DATETIME NULL,
+    huy_luc DATETIME NULL,
+    UNIQUE KEY uq_order_code (ma_don),
+    INDEX idx_order_batch (ma_dot_dat),
+    ngay_dat DATE NOT NULL,
+    trang_thai ENUM('cho_xac_nhan', 'dang_xu_ly', 'hoan_thanh', 'da_huy') NOT NULL DEFAULT 'cho_xac_nhan',
+    INDEX idx_don_hang_ngay (ngay_dat),
+    INDEX idx_don_hang_trang_thai (trang_thai),
+    CONSTRAINT fk_don_hang_khach FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_don_hang_san_pham FOREIGN KEY (id_san_pham) REFERENCES san_pham(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_don_hang_so_luong CHECK (so_luong BETWEEN 1 AND 100000),
+    CONSTRAINT chk_don_hang_tong_tien CHECK (tong_tien > 0)
+) ENGINE=InnoDB;
 
-CREATE TABLE `users` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `username` VARCHAR(50) NOT NULL UNIQUE,
-    `password` VARCHAR(255) NOT NULL,
-    `full_name` VARCHAR(100) NOT NULL,
-    `role` ENUM('admin', 'staff') NOT NULL DEFAULT 'staff',
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX `idx_users_role` (`role`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS so_dia_chi_khach_hang (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_khach_hang INT UNSIGNED NOT NULL,
+    ten_nguoi_nhan VARCHAR(100) NOT NULL,
+    so_dien_thoai VARCHAR(20) NOT NULL,
+    dia_chi VARCHAR(255) NOT NULL,
+    nhan_dia_chi VARCHAR(50) NOT NULL DEFAULT 'Nhà riêng',
+    is_default TINYINT(1) NOT NULL DEFAULT 0,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_addr_customer (id_khach_hang),
+    CONSTRAINT fk_address_khach FOREIGN KEY (id_khach_hang) REFERENCES khach_hang(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
 
-CREATE TABLE `customer_groups` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(100) NOT NULL,
-    `color` VARCHAR(20) NOT NULL DEFAULT '#0d6efd'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS dat_lai_mat_khau (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(150) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    het_han DATETIME NOT NULL,
+    da_dung TINYINT(1) NOT NULL DEFAULT 0,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_reset_token (token_hash),
+    INDEX idx_reset_email (email)
+) ENGINE=InnoDB;
 
-CREATE TABLE `customers` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `group_id` INT UNSIGNED NULL,
-    `full_name` VARCHAR(100) NOT NULL,
-    `email` VARCHAR(100) NOT NULL UNIQUE,
-    `phone` VARCHAR(20) NOT NULL,
-    `address` VARCHAR(255) NULL,
-    `gender` ENUM('Nam', 'Nữ', 'Khác') NOT NULL DEFAULT 'Khác',
-    `birthday` DATE NULL,
-    `avatar` VARCHAR(255) NULL,
-    `note` TEXT NULL,
-    `created_by` INT UNSIGNED NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `deleted_at` DATETIME NULL DEFAULT NULL,
+CREATE TABLE IF NOT EXISTS xac_thuc_email (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_khach_hang INT NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    mat_khau_hash VARCHAR(255) NOT NULL,
+    ho_ten VARCHAR(100) NOT NULL,
+    so_dien_thoai VARCHAR(20) NOT NULL,
+    dia_chi VARCHAR(255) NULL,
+    ngay_sinh DATE NULL,
+    gioi_tinh ENUM('Nam', 'Nữ', 'Khác') NOT NULL DEFAULT 'Khác',
+    het_han DATETIME NOT NULL,
+    da_dung TINYINT(1) NOT NULL DEFAULT 0,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_xac_thuc_token (token_hash),
+    INDEX idx_xac_thuc_email (email)
+) ENGINE=InnoDB;
 
-    CONSTRAINT `fk_customers_group`
-        FOREIGN KEY (`group_id`) REFERENCES `customer_groups`(`id`)
-        ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT `fk_customers_user`
-        FOREIGN KEY (`created_by`) REFERENCES `users`(`id`)
-        ON DELETE SET NULL ON UPDATE CASCADE,
+START TRANSACTION;
+INSERT INTO tai_khoan (id, ten_dang_nhap, mat_khau, ho_ten, vai_tro, ngay_tao) VALUES
+(1, 'admin', '$2y$10$I6.WgFv8DZw7RJQFBCK1.eg8QBKLmBAPdvSgYV2g5mgy8DYEywdwG', 'Quản trị viên', 'admin', '2026-01-01 08:00:00');
 
-    INDEX `idx_customers_deleted_at` (`deleted_at`),
-    INDEX `idx_customers_group_id` (`group_id`),
-    INDEX `idx_customers_phone` (`phone`),
-    INDEX `idx_customers_search` (`full_name`, `email`, `phone`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO nhom_khach_hang (id, ten_nhom, mo_ta) VALUES
+(1, 'VIP', 'Khách hàng có giá trị mua hàng cao'),
+(2, 'Thân thiết', 'Khách hàng quay lại thường xuyên'),
+(3, 'Mới', 'Khách hàng vừa đăng ký'),
+(4, 'Doanh nghiệp', 'Khách hàng tổ chức, công ty'),
+(5, 'Tiềm năng', 'Đã liên hệ, cần chăm sóc thêm'),
+(6, 'Đại lý', 'Đối tác phân phối sản phẩm'),
+(7, 'Sinh viên', 'Khách hàng thuộc nhóm sinh viên'),
+(8, 'Khách online', 'Khách mua qua kênh trực tuyến'),
+(9, 'Khách giới thiệu', 'Được khách hàng khác giới thiệu'),
+(10, 'Cần chăm sóc', 'Cần chủ động liên hệ lại');
 
-CREATE TABLE `care_notes` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `customer_id` INT UNSIGNED NOT NULL,
-    `user_id` INT UNSIGNED NOT NULL,
-    `content` TEXT NOT NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+-- Dữ liệu hoàn toàn giả lập phục vụ bài tập; email dùng tên miền example.com.
+-- Mật khẩu demo cho tất cả khách hàng là: DemoKhach@2026 (đã băm bằng password_hash).
+INSERT INTO khach_hang (id, ho_ten, email, mat_khau, so_dien_thoai, dia_chi, ngay_sinh, gioi_tinh, id_nhom, trang_thai, ngay_tao) VALUES
+(1, 'Nguyễn Minh An', 'minhan@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000001', 'Ba Đình, Hà Nội', '1995-03-12', 'Nam', 1, 'hoat_dong', '2026-01-10 09:00:00'),
+(2, 'Trần Ngọc Linh', 'ngoclinh@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000002', 'Cầu Giấy, Hà Nội', '1998-07-24', 'Nữ', 2, 'hoat_dong', '2026-01-15 10:00:00'),
+(3, 'Lê Hoàng Nam', 'hoangnam@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000003', 'Hải Châu, Đà Nẵng', '1992-11-06', 'Nam', 3, 'hoat_dong', '2026-02-02 08:30:00'),
+(4, 'Phạm Thu Hà', 'thuha@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000004', 'Quận 1, TP. Hồ Chí Minh', '1990-05-19', 'Nữ', 4, 'hoat_dong', '2026-02-12 14:00:00'),
+(5, 'Hoàng Đức Anh', 'ducanh@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000005', 'Ninh Kiều, Cần Thơ', '1997-09-21', 'Nam', 5, 'hoat_dong', '2026-03-01 09:00:00'),
+(6, 'Vũ Bảo Châu', 'baochau@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000006', 'Lê Chân, Hải Phòng', '1994-12-08', 'Nữ', 6, 'hoat_dong', '2026-03-10 15:00:00'),
+(7, 'Đặng Gia Huy', 'giahuy@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000007', 'Đống Đa, Hà Nội', '2003-06-15', 'Nam', 7, 'hoat_dong', '2026-04-01 09:30:00'),
+(8, 'Bùi Mai Phương', 'maiphuong@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000008', 'Thanh Khê, Đà Nẵng', '2000-02-28', 'Nữ', 8, 'hoat_dong', '2026-04-20 16:00:00'),
+(9, 'Đỗ Khánh Duy', 'khanhduy@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000009', 'Thủ Đức, TP. Hồ Chí Minh', '1996-08-30', 'Khác', 9, 'hoat_dong', '2026-05-01 11:00:00'),
+(10, 'Ngô Thanh Trúc', 'thanhtruc@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000010', 'Thuận Hóa, Huế', '1999-10-10', 'Nữ', 10, 'hoat_dong', '2026-05-15 08:00:00'),
+(11, 'Dương Quốc Bảo', 'quocbao@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000011', 'Hoàng Mai, Hà Nội', '1993-04-22', 'Nam', 1, 'hoat_dong', '2026-06-01 13:00:00'),
+(12, 'Đinh Tú Anh', 'tuanh@example.com', '$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi', '0900000012', 'Bình Thạnh, TP. Hồ Chí Minh', '2001-01-17', 'Nữ', 2, 'hoat_dong', '2026-06-12 10:00:00');
 
-    CONSTRAINT `fk_notes_customer`
-        FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_notes_user`
-        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)
-        ON DELETE CASCADE ON UPDATE CASCADE,
+INSERT INTO san_pham (id, ten_san_pham, gia, hinh_anh, mo_ta) VALUES
+(1, 'Bàn phím cơ K87', 850000.00, 'uploads/products/p01_ban_phim_co.png', 'Bàn phím 87 phím, kết nối USB'),
+(2, 'Chuột không dây M20', 250000.00, 'uploads/products/p02_chuot_khong_day.png', 'Chuột văn phòng, kết nối không dây'),
+(3, 'Tai nghe H100', 650000.00, 'uploads/products/p03_tai_nghe.png', 'Tai nghe có microphone'),
+(4, 'Màn hình 24 inch', 3200000.00, 'uploads/products/p04_man_hinh.png', 'Màn hình IPS Full HD'),
+(5, 'Đế tản nhiệt laptop', 350000.00, 'uploads/products/p05_de_tan_nhiet.png', 'Hai quạt làm mát, phù hợp laptop 15 inch'),
+(6, 'USB 64GB', 150000.00, 'uploads/products/p06_usb_64gb.png', 'Bộ nhớ USB 3.0'),
+(7, 'Ổ cứng SSD 512GB', 1100000.00, 'uploads/products/p07_o_cung_ssd.png', 'Ổ cứng SSD SATA'),
+(8, 'Webcam Full HD', 750000.00, 'uploads/products/p08_webcam.png', 'Webcam phục vụ học và họp trực tuyến'),
+(9, 'Loa vi tính S10', 450000.00, 'uploads/products/p09_loa_vi_tinh.png', 'Bộ loa để bàn'),
+(10, 'Balo laptop 15 inch', 480000.00, 'uploads/products/p10_balo_laptop.png', 'Balo có ngăn chống sốc');
 
-    INDEX `idx_notes_customer_time` (`customer_id`, `created_at` DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO don_hang (id, id_khach_hang, id_san_pham, so_luong, tong_tien, ngay_dat, trang_thai) VALUES
+(1, 1, 1, 2, 1700000.00, '2026-07-01', 'hoan_thanh'),
+(2, 2, 2, 1, 250000.00, '2026-07-05', 'hoan_thanh'),
+(3, 3, 3, 1, 650000.00, '2026-08-10', 'hoan_thanh'),
+(4, 4, 4, 3, 9600000.00, '2026-08-12', 'hoan_thanh'),
+(5, 5, 5, 1, 350000.00, '2026-09-03', 'da_huy'),
+(6, 6, 6, 10, 1500000.00, '2026-09-15', 'hoan_thanh'),
+(7, 7, 7, 1, 1100000.00, '2026-10-01', 'hoan_thanh'),
+(8, 8, 8, 2, 1500000.00, '2026-10-05', 'dang_xu_ly'),
+(9, 9, 9, 1, 450000.00, '2026-10-10', 'cho_xac_nhan'),
+(10, 10, 10, 1, 480000.00, '2026-10-12', 'dang_xu_ly'),
+(11, 1, 7, 2, 2200000.00, '2026-10-15', 'hoan_thanh'),
+(12, 12, 2, 2, 500000.00, '2026-10-20', 'cho_xac_nhan');
+-- Bổ sung seed để mỗi bảng đạt ít nhất 15 dòng. Tất cả tài khoản demo dùng DemoBTL@2026.
+INSERT INTO tai_khoan (ten_dang_nhap, mat_khau, ho_ten, vai_tro)
+SELECT CONCAT('staff', n), '$2y$10$I6.WgFv8DZw7RJQFBCK1.eg8QBKLmBAPdvSgYV2g5mgy8DYEywdwG', CONCAT('Nhân viên demo ', n), 'nhan_vien'
+FROM (SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14) seed;
+INSERT INTO nhom_khach_hang (ten_nhom, mo_ta) VALUES
+('Văn phòng','Khách văn phòng'),('Gia đình','Khách hộ gia đình'),('Giáo viên','Khách giáo dục'),('Đối tác','Khách đối tác'),('Khách sự kiện','Khách tham dự sự kiện');
+UPDATE nhom_khach_hang SET is_default = 1 WHERE id = 3;
+INSERT INTO khach_hang (ho_ten,email,mat_khau,so_dien_thoai,dia_chi,ngay_sinh,gioi_tinh,id_nhom,trang_thai) VALUES
+('Nguyễn Lan','lan13@example.com','$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi','0900000013','Hà Nội','1998-02-12','Nữ',13,'hoat_dong'),
+('Trần Bảo','bao14@example.com','$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi','0900000014','Đà Nẵng','1990-09-02','Nam',14,'hoat_dong'),
+('Lê Minh','minh15@example.com','$2y$10$bhZujxxSAr61DfRHkC4SCOWMmB/a3DJ8SG/05wqJeTVLNjpm86jWi','0900000015','TP. Hồ Chí Minh','2000-07-09','Khác',15,'hoat_dong');
+INSERT INTO san_pham (ten_san_pham,gia,hinh_anh,mo_ta) VALUES
+('Cáp USB-C',120000,'uploads/products/p11_cap_usbc.png','Cáp sạc và truyền dữ liệu'),('Giá đỡ laptop',290000,'uploads/products/p12_gia_do_laptop.png','Giá đỡ điều chỉnh độ cao'),('Bàn di chuột',90000,'uploads/products/p13_ban_di_chuot.png','Bàn di chuột vải'),('Hub USB 4 cổng',390000,'uploads/products/p14_hub_usb.png','Hub mở rộng kết nối'),('Đèn bàn LED',420000,'uploads/products/p15_den_ban_led.png','Đèn bàn ánh sáng dịu');
+INSERT INTO don_hang (id_khach_hang,id_san_pham,so_luong,tong_tien,ngay_dat,trang_thai) VALUES
+(13,13,2,180000.00,'2026-10-21','cho_xac_nhan'),(14,14,1,390000.00,'2026-10-22','dang_xu_ly'),(15,15,1,420000.00,'2026-10-23','hoan_thanh');
+-- Mốc lịch sử seed giả lập; migration dữ liệu thật không tự bịa mốc hoàn thành.
+UPDATE don_hang d JOIN khach_hang k ON k.id=d.id_khach_hang JOIN san_pham s ON s.id=d.id_san_pham
+SET d.ma_don=LOWER(REPLACE(UUID(),'-','')), d.ma_dot_dat=LOWER(REPLACE(UUID(),'-','')),
+ d.don_gia=ROUND(d.tong_tien/d.so_luong,2),d.ten_san_pham_snapshot=s.ten_san_pham,
+ d.ho_ten_snapshot=k.ho_ten,d.email_snapshot=k.email,d.so_dien_thoai_snapshot=k.so_dien_thoai,d.dia_chi_snapshot=k.dia_chi,
+ d.dat_luc=TIMESTAMP(d.ngay_dat,'09:00:00'),
+ d.giao_luc=IF(d.trang_thai IN ('dang_xu_ly','hoan_thanh'),TIMESTAMP(d.ngay_dat,'11:00:00'),NULL),
+ d.hoan_thanh_luc=IF(d.trang_thai='hoan_thanh',TIMESTAMP(d.ngay_dat,'16:00:00'),NULL),
+ d.huy_luc=IF(d.trang_thai='da_huy',TIMESTAMP(d.ngay_dat,'12:00:00'),NULL);
 
-CREATE TABLE `activity_logs` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `user_id` INT UNSIGNED NULL,
-    `action` VARCHAR(50) NOT NULL,
-    `target_table` VARCHAR(50) NOT NULL,
-    `target_id` INT UNSIGNED NULL,
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+-- Đồng bộ tổng chi tiêu và phân hạng thành viên tự động
+UPDATE khach_hang k
+LEFT JOIN (
+    SELECT id_khach_hang, COALESCE(SUM(tong_tien), 0) AS total_spent
+    FROM don_hang
+    WHERE trang_thai = 'hoan_thanh'
+    GROUP BY id_khach_hang
+) d ON d.id_khach_hang = k.id
+SET k.tong_chi_tieu = COALESCE(d.total_spent, 0),
+    k.hang_thanh_vien = CASE
+        WHEN COALESCE(d.total_spent, 0) >= 5000000 THEN 'vip'
+        WHEN COALESCE(d.total_spent, 0) >= 2000000 THEN 'vang'
+        WHEN COALESCE(d.total_spent, 0) >= 500000 THEN 'bac'
+        ELSE 'dong'
+    END;
 
-    CONSTRAINT `fk_logs_user`
-        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)
-        ON DELETE SET NULL ON UPDATE CASCADE,
+-- Khởi tạo địa chỉ mẫu cho tài khoản demo (khách hàng id=1)
+INSERT INTO so_dia_chi_khach_hang (id_khach_hang, ten_nguoi_nhan, so_dien_thoai, dia_chi, nhan_dia_chi, is_default)
+SELECT 1, 'Nguyễn Minh An', '0900000001', 'Số 15 Phố Kim Mã, P. Kim Mã, Q. Ba Đình, Hà Nội', 'Nhà riêng', 1
+WHERE NOT EXISTS (SELECT 1 FROM so_dia_chi_khach_hang WHERE id_khach_hang = 1);
 
-    INDEX `idx_logs_latest` (`created_at` DESC)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO so_dia_chi_khach_hang (id_khach_hang, ten_nguoi_nhan, so_dien_thoai, dia_chi, nhan_dia_chi, is_default)
+SELECT 1, 'Nguyễn Minh An', '0900000001', 'Tòa nhà FPT Tower, Số 10 Phạm Văn Bạch, Cầu Giấy, Hà Nội', 'Công ty', 0
+WHERE (SELECT COUNT(*) FROM so_dia_chi_khach_hang WHERE id_khach_hang = 1) = 1;
 
-INSERT INTO `users` (`id`, `username`, `password`, `full_name`, `role`, `created_at`) VALUES
-(1, 'admin', '$2y$10$A57LxUJ20NtbNISbGrb64u2o8mhC/nqHaN0uAzUdsKW9t9zOIvEXa', 'Quản Trị Viên (Admin)', 'admin', '2024-01-01 08:00:00'),
-(2, 'staff_nam', '$2y$10$OmujSyEJovRaTE59CoA79uugraQJQwr8SvOOkVffJcAkJ3PYQpfo.', 'Nguyễn Văn Nam (Staff)', 'staff', '2024-01-05 09:30:00'),
-(3, 'staff_hoa', '$2y$10$OmujSyEJovRaTE59CoA79uugraQJQwr8SvOOkVffJcAkJ3PYQpfo.', 'Trần Thị Hoa (Staff)', 'staff', '2024-01-10 10:15:00');
-
-INSERT INTO `customer_groups` (`id`, `name`, `color`) VALUES
-(1, 'Khách hàng VIP', '#dc3545'),
-(2, 'Khách hàng Tiềm năng', '#0d6efd'),
-(3, 'Khách hàng Thân thiết', '#198754');
-
-INSERT INTO `customers` (`id`, `group_id`, `full_name`, `email`, `phone`, `address`, `gender`, `birthday`, `avatar`, `note`, `created_by`, `created_at`, `deleted_at`) VALUES
-(1, 1, 'Nguyễn An Khang', 'ankhang@gmail.com', '0912345671', '124 Phố Huế, Q. Hai Bà Trưng, Hà Nội', 'Nam', '1988-04-12', NULL, 'Khách hàng đầu tư lớn, ưu tiên hỗ trợ 24/7', 1, '2024-01-15 08:30:00', NULL),
-(2, 1, 'Trần Bảo Ngọc', 'baongoc@gmail.com', '0988223344', '45 Lê Duẩn, P. Bến Nghé, Quận 1, TP.HCM', 'Nữ', '1992-09-20', NULL, 'Quan tâm gói dịch vụ cao cấp hàng năm', 2, '2024-01-16 09:00:00', NULL),
-(3, 2, 'Lê Hoàng Minh', 'minh.le@outlook.com', '0903112233', '88 Trần Phú, Q. Hải Châu, Đà Nẵng', 'Nam', '1995-11-05', NULL, 'Cần tư vấn thêm về chính sách chiết khấu', 2, '2024-01-18 14:20:00', NULL),
-(4, 3, 'Phạm Quỳnh Anh', 'quynhanh.pham@gmail.com', '0934556677', '12 Nguyễn Trãi, Q. Thanh Xuân, Hà Nội', 'Nữ', '1990-02-14', NULL, 'Đã mua hàng 5 lần trong năm 2023', 3, '2024-01-20 10:10:00', NULL),
-(5, 1, 'Vũ Đình Trọng', 'trong.vu@fpt.com.vn', '0977889900', '350 Điện Biên Phủ, P. 11, Quận 10, TP.HCM', 'Nam', '1985-07-28', NULL, 'Giám đốc doanh nghiệp vừa và nhỏ', 1, '2024-01-22 16:45:00', NULL),
-(6, 2, 'Hoàng Thùy Linh', 'thuylinh.h@gmail.com', '0945667788', '73 Nguyễn Văn Cừ, Q. Ninh Kiều, Cần Thơ', 'Nữ', '1994-12-03', NULL, 'Nhận thông tin qua chiến dịch Facebook Ads', 3, '2024-02-01 08:45:00', NULL),
-(7, 3, 'Đặng Quốc Huy', 'huy.dang@yahoo.com', '0922334455', '56 Lạch Tray, Q. Ngô Quyền, Hải Phòng', 'Nam', '1989-05-17', NULL, 'Khách hàng giới thiệu thêm 2 đối tác mới', 2, '2024-02-03 11:20:00', NULL),
-(8, 2, 'Bùi Tuyết Mai', 'tuyetmai.bui@gmail.com', '0966778899', '210 Cầu Giấy, Q. Cầu Giấy, Hà Nội', 'Nữ', '1997-08-22', NULL, 'Sinh viên mới tốt nghiệp, chuộng gói tiết kiệm', 3, '2024-02-05 15:30:00', NULL),
-(9, 1, 'Đỗ Mạnh Cường', 'cuong.do@gmail.com', '0919887766', '18 Hai Bà Trưng, TP. Nha Trang, Khánh Hòa', 'Nam', '1983-03-30', NULL, 'Khách hàng VIP ngành khách sạn', 1, '2024-02-08 09:15:00', NULL),
-(10, 3, 'Ngô Thanh Vân', 'thanhvan.ngo@gmail.com', '0983445566', '99 Nguyễn Thị Minh Khai, Quận 3, TP.HCM', 'Nữ', '1987-10-10', NULL, 'Yêu cầu hóa đơn VAT đầy đủ sau mỗi đơn', 2, '2024-02-10 13:40:00', NULL),
-(11, 2, 'Dương Gia Hưng', 'giahung.duong@gmail.com', '0908776655', '42 Quang Trung, TP. Vinh, Nghệ An', 'Nam', '1993-06-18', NULL, 'Hẹn gọi lại vào đầu tuần sau để chốt hợp đồng', 3, '2024-02-12 10:00:00', NULL),
-(12, 1, 'Lý Mỹ Dung', 'mydung.ly@gmail.com', '0938112244', '15 Lê Lợi, TP. Huế, Thừa Thiên Huế', 'Nữ', '1991-01-25', NULL, 'Thường xuyên thanh toán trước hạn', 1, '2024-02-15 14:10:00', NULL),
-(13, 3, 'Hồ Văn Long', 'vanlong.ho@gmail.com', '0971223344', '80 Hùng Vương, TP. Buôn Ma Thuột, Đắk Lắk', 'Nam', '1986-11-12', NULL, 'Khách hàng thân thiết từ năm 2021', 2, '2024-02-18 16:00:00', NULL),
-(14, 2, 'Cao Bích Phương', 'bichphuong.cao@gmail.com', '0943998877', '29 Bà Triệu, TP. Vũng Tàu, BR-VT', 'Nữ', '1996-09-09', NULL, 'Cần gửi thêm tài liệu brochure bản cứng', 3, '2024-02-20 09:20:00', NULL),
-(15, 1, 'Phan Hữu Tài', 'huutai.phan@gmail.com', '0918665544', '105 Hoàng Hoa Thám, TP. Đà Lạt, Lâm Đồng', 'Nam', '1982-12-25', NULL, 'Chủ trang trại nông sản công nghệ cao', 1, '2024-02-22 15:50:00', NULL),
-(16, 3, 'Tạ Kiều Trang', 'kieutrang.ta@gmail.com', '0985332211', '67 Lý Thường Kiệt, TP. Thái Nguyên', 'Nữ', '1993-04-04', NULL, 'Giao tiếp nhẹ nhàng, cần CSKH định kỳ', 2, '2024-02-25 10:30:00', NULL),
-(17, 2, 'Lương Thế Vinh', 'thevinh.luong@gmail.com', '0909554433', '152 Cách Mạng Tháng 8, P. 10, Quận 3, TP.HCM', 'Nam', '1998-03-15', NULL, 'Đang quan tâm bản dùng thử (Trial)', 3, '2024-02-27 11:15:00', NULL),
-(18, 1, 'Đoàn Kim Oanh', 'kimoanh.doan@gmail.com', '0937443322', '38 Trần Hưng Đạo, Q. Hoàn Kiếm, Hà Nội', 'Nữ', '1984-08-08', NULL, 'Thích nhận ưu đãi qua SMS và Email', 1, '2024-03-01 08:30:00', NULL),
-(19, 3, 'Trịnh Đức Thịnh', 'ducthinh.trinh@gmail.com', '0979114477', '14 Nguyễn Văn Cừ, TP. Hạ Long, Quảng Ninh', 'Nam', '1990-07-21', NULL, 'Phản hồi dịch vụ rất tích cực', 2, '2024-03-03 14:00:00', NULL),
-(20, 2, 'Mai Ngọc Lan', 'ngoclan.mai@gmail.com', '0948225588', '51 Lê Hồng Phong, TP. Quy Nhơn, Bình Định', 'Nữ', '1995-10-30', NULL, 'Đang so sánh tính năng với đối thủ cạnh tranh', 3, '2024-03-05 09:40:00', NULL),
-(21, 1, 'Nguyễn Tiến Dũng', 'tiendung.nguyen@gmail.com', '0917336699', '204 Võ Thị Sáu, Quận 3, TP.HCM', 'Nam', '1987-05-19', NULL, 'Ký hợp đồng 3 năm liên tiếp', 1, '2024-03-08 16:30:00', NULL),
-(22, 3, 'Vũ Hải Yến', 'haiyen.vu@gmail.com', '0986774411', '89 Kim Mã, Q. Ba Đình, Hà Nội', 'Nữ', '1992-06-06', NULL, 'Khách hàng thân thiện, sinh nhật tháng 6', 2, '2024-03-10 10:45:00', NULL),
-(23, 2, 'Chu Tuấn Kiệt', 'tuankiet.chu@gmail.com', '0901889922', '12 Nguyễn Đình Chiểu, TP. Phan Thiết, Bình Thuận', 'Nam', '1999-01-11', NULL, 'Khách hàng tự tìm đến qua website công ty', 3, '2024-03-12 13:20:00', NULL),
-(24, 1, 'Phùng Thanh Nga', 'thanhnga.phung@gmail.com', '0932447700', '77 Đại lộ Bình Dương, TP. Thủ Dầu Một, Bình Dương', 'Nữ', '1986-09-14', NULL, 'Đối tác chiến lược tại khu vực Đông Nam Bộ', 1, '2024-03-15 15:10:00', NULL),
-(25, 3, 'Lâm Hoài Bắc', 'hoaibac.lam@gmail.com', '0975663322', '33 Tôn Đức Thắng, Q. Liên Chiểu, Đà Nẵng', 'Nam', '1991-03-23', NULL, 'Hài lòng với tốc độ giải quyết khiếu nại', 2, '2024-03-18 09:10:00', NULL),
-(26, 2, 'Đinh Thị Thu', 'thuthu.dinh@gmail.com', '0941558833', '90 Trần Phú, TP. Thanh Hóa', 'Nữ', '1994-11-28', NULL, 'Yêu cầu tư vấn viên gọi điện trước 11h sáng', 3, '2024-03-20 14:40:00', NULL),
-(27, 3, 'Võ Quốc Toàn', 'quoctoan.vo@gmail.com', '0928441155', '64 Lê Duẩn, TP. Pleiku, Gia Lai', 'Nam', '1989-12-16', NULL, 'Khách hàng kỳ cựu', 1, '2024-03-22 11:00:00', NULL),
-
-(28, 2, 'Trương Văn Bách', 'vanbach.truong@test.com', '0905123456', 'Số 5 Đinh Tiên Hoàng, Q. 1, TP.HCM', 'Nam', '1993-02-02', NULL, 'Khách tạm ngưng hoạt động do chuyển văn phòng', 2, '2024-01-10 09:00:00', '2024-03-25 10:15:00'),
-(29, 3, 'Nguyễn Lệ Hằng', 'lehang.nguyen@test.com', '0981654321', '88 Lê Trọng Tấn, Q. Tân Phú, TP.HCM', 'Nữ', '1996-07-17', NULL, 'Trùng số điện thoại khi nhập liệu (nhập nhầm)', 3, '2024-02-12 11:30:00', '2024-03-26 14:20:00'),
-(30, 1, 'Phạm Anh Khoa', 'anhkhoa.pham@test.com', '0938789012', '12 Hàng Bạc, Q. Hoàn Kiếm, Hà Nội', 'Nam', '1985-05-05', NULL, 'Đã chuyển đổi sang mô hình công ty liên kết', 1, '2024-02-28 16:00:00', '2024-03-27 09:50:00');
-
-INSERT INTO `care_notes` (`customer_id`, `user_id`, `content`, `created_at`) VALUES
-(1, 1, 'Đã gặp mặt trực tiếp tại văn phòng. Khách hàng đồng ý gia hạn gói dịch vụ năm 2024.', '2024-01-20 14:00:00'),
-(1, 2, 'Gọi điện chúc mừng sinh nhật khách hàng và gửi voucher tri ân giảm 15%.', '2024-04-12 09:30:00'),
-(2, 2, 'Tư vấn chi tiết về tính năng xuất báo cáo nâng cao, khách phản hồi rất hứng thú.', '2024-01-25 10:15:00'),
-(3, 2, 'Gửi email báo giá qua minh.le@outlook.com. Đang đợi sếp của khách duyệt ngân sách.', '2024-01-22 15:00:00'),
-(4, 3, 'Hỗ trợ khách hàng đổi địa chỉ nhận tài liệu và cập nhật thông tin thành viên.', '2024-02-02 11:20:00'),
-(5, 1, 'Thương thảo hợp đồng đại lý cấp 1. Hẹn cuộc họp chuyên sâu với ban giám đốc tuần tới.', '2024-02-10 16:30:00'),
-(7, 2, 'Khách hàng gọi điện khen ngợi bộ phận hỗ trợ kỹ thuật nhiệt tình, nhanh chóng.', '2024-02-15 08:45:00'),
-(9, 1, 'Tặng quà tết tri ân khách hàng VIP đặc biệt.', '2024-02-08 10:00:00'),
-(10, 2, 'Đã xuất và gửi bản mềm hóa đơn điện tử VAT cho kế toán của khách qua email.', '2024-02-11 09:00:00'),
-(11, 3, 'Gọi điện nhắc lịch hẹn demo phần mềm. Khách xác nhận thứ Ba lúc 9h sáng.', '2024-02-14 14:10:00'),
-(15, 1, 'Khách hàng quan tâm mô hình tưới tiêu tự động liên kết phần mềm quản lý.', '2024-02-25 15:45:00'),
-(18, 1, 'Gửi tin nhắn SMS mã ưu đãi ngày 8/3, khách đã phản hồi cảm ơn.', '2024-03-08 08:30:00');
-
-INSERT INTO `activity_logs` (`user_id`, `action`, `target_table`, `target_id`, `created_at`) VALUES
-(1, 'LOGIN', 'auth', 1, '2024-03-25 08:00:00'),
-(1, 'CREATE', 'customer_groups', 1, '2024-03-25 08:15:00'),
-(1, 'CREATE', 'customer_groups', 2, '2024-03-25 08:16:00'),
-(1, 'CREATE', 'customer_groups', 3, '2024-03-25 08:17:00'),
-(2, 'LOGIN', 'auth', 2, '2024-03-25 08:30:00'),
-(2, 'CREATE', 'customers', 1, '2024-03-25 08:40:00'),
-(3, 'LOGIN', 'auth', 3, '2024-03-25 09:00:00'),
-(3, 'CREATE', 'customers', 4, '2024-03-25 09:15:00'),
-(2, 'CREATE', 'care_notes', 1, '2024-03-25 09:30:00'),
-(1, 'UPDATE', 'customers', 1, '2024-03-25 10:00:00'),
-(1, 'DELETE', 'customers', 28, '2024-03-25 10:15:00'),
-(1, 'DELETE', 'customers', 29, '2024-03-26 14:20:00'),
-(1, 'DELETE', 'customers', 30, '2024-03-27 09:50:00'),
-(2, 'CREATE', 'care_notes', 4, '2024-03-27 10:30:00'),
-(1, 'LOGIN', 'auth', 1, '2024-03-27 14:00:00');
+COMMIT;

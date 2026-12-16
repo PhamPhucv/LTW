@@ -1,35 +1,42 @@
-<?php
+        <footer class="app-footer mt-5 pt-3 text-secondary small">
+            Khách Hàng 360 · Hệ thống quản lý khách hàng & bán hàng trực tuyến
+        </footer>
+    </main>
+</div>
 
-?>
-<footer class="footer mt-auto py-3 bg-white border-top text-muted">
-    <div class="container-fluid px-lg-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small">
-        <div>
-            &copy; <?= date('Y') ?> <strong>CRM Pro</strong> - Bài tập lớn môn Lập trình Web.
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-secondary-subtle text-secondary border">PHP PDO</span>
-            <span class="badge bg-secondary-subtle text-secondary border">MySQL</span>
-            <span class="badge bg-secondary-subtle text-secondary border">Bootstrap 5</span>
-            <span class="badge bg-secondary-subtle text-secondary border">jQuery AJAX</span>
+<!-- Modal xác nhận xóa dùng chung -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="deleteModalLabel">Xác nhận xóa</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc muốn xóa <strong id="deleteLabel"></strong>?</p>
+                <p class="text-secondary small mb-0">Thao tác không thể hoàn tác.
+                    <?php if ($page === 'khachhang'): ?>
+                        Nếu đã có đơn hàng, hồ sơ sẽ được ẩn danh và giữ liên kết với đơn.
+                    <?php elseif ($page === 'nhomkh' || $page === 'sanpham'): ?>
+                        Bản ghi đang được sử dụng sẽ không bị xóa.
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy bỏ</button>
+                <form id="deleteForm" method="post" action="index.php">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Xóa bản ghi</button>
+                </form>
+            </div>
         </div>
     </div>
-</footer>
+</div>
 
-<?php require_once __DIR__ . '/chatbot.php'; ?>
-
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<script src="assets/js/app.js"></script>
-
-<script src="assets/js/chatbot.js"></script>
-
-<?php if (isset($extraScripts) && is_array($extraScripts)): ?>
-    <?php foreach ($extraScripts as $script): ?>
-        <script src="<?= e($script) ?>"></script>
-    <?php endforeach; ?>
+<script src="<?= e(base_url('assets/vendor/bootstrap/bootstrap.bundle.min.js')) ?>"></script>
+<script src="<?= e(base_url('assets/js/app.js')) ?>"></script>
+<?php if (($state['view'] ?? '') === 'list'): ?>
+    <script src="<?= e(base_url('assets/js/crud.js')) ?>"></script>
 <?php endif; ?>
-
 </body>
 </html>

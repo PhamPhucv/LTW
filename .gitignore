@@ -1,24 +1,26 @@
-# Hệ điều hành / OS
-Thumbs.db
-Desktop.ini
-.DS_Store
-ehthumbs.db
-
-# Trình soạn thảo / IDEs
+# Claude Code & IDEs
+.claude/
 .vscode/
 .idea/
-*.sublime-project
-*.sublime-workspace
 
-# Cấu hình công cụ AI / Claude CLI
-.claude/
-.claude.json
-
-# File logs
+# Storage & Temporary Files
+.private-storage/
+crm-private/
 *.log
-error_log
-.port
+*.tmp
 
-# File upload của người dùng (chỉ giữ lại thư mục rỗng qua .gitkeep)
-uploads/avatars/*
-!uploads/avatars/.gitkeep
+# OS generated files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+.env
+.env.*
+*.sql
+!database.sql
+*.zip
+*.bak
+PTIT-*
+config/*.local.php
+uploads/products/*
+!uploads/products/p[0-9][0-9]_*.png

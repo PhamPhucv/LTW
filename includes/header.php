@@ -1,105 +1,41 @@
-<?php
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../config/auth.php';
-require_once __DIR__ . '/../includes/functions.php';
-
-require_login_page();
-$currentUser = current_user();
-$csrfToken = generate_csrf_token();
-$activePage = $currentPage ?? 'dashboard';
-?>
-<!DOCTYPE html>
+<?php if (!defined('CRM_LAYOUT')) { define('CRM_LAYOUT', true); } ?>
+<!doctype html>
 <html lang="vi">
 <head>
-    <base href="<?= BASE_URL ?>">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="<?= e($csrfToken) ?>">
-    <meta name="user-role" content="<?= e($currentUser['role'] ?? 'staff') ?>">
-    <meta name="user-id" content="<?= e($currentUser['id'] ?? '') ?>">
-    <title><?= e($pageTitle ?? 'Quản Lý Khách Hàng') ?> - CRM Mini</title>
-    <script>const BASE_URL = "<?= BASE_URL ?>";</script>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="assets/css/style.css">
-
-    <link rel="stylesheet" href="assets/css/chatbot.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title) ?> · Quản trị Khách Hàng 360</title>
+    <link href="<?= e(base_url('assets/vendor/bootstrap/bootstrap.min.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/css/style.css')) ?>" rel="stylesheet">
 </head>
-<body class="bg-light">
-
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm py-2">
-    <div class="container-fluid px-lg-4">
-        <a class="navbar-brand d-flex align-items-center fw-bold text-primary-emphasis" href="index.php">
-            <i class="bi bi-person-lines-fill text-primary fs-3 me-2"></i>
-            <span class="text-white">CRM<span class="text-primary">Pro</span></span>
-        </a>
-
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarMain">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0 fw-medium">
-                <li class="nav-item">
-                    <a class="nav-link <?= $activePage === 'dashboard' ? 'active text-primary fw-semibold' : '' ?>" href="index.php">
-                        <i class="bi bi-speedometer2 me-1"></i> Dashboard
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $activePage === 'customers' ? 'active text-primary fw-semibold' : '' ?>" href="customers.php">
-                        <i class="bi bi-people-fill me-1"></i> Quản lý khách hàng
-                    </a>
-                </li>
-            </ul>
-
-            <div class="d-flex align-items-center gap-3">
-                <div class="d-none d-md-flex flex-column text-end">
-                    <span class="text-white small fw-semibold"><?= e($currentUser['full_name']) ?></span>
-                    <span class="badge <?= $currentUser['role'] === 'admin' ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-info-subtle text-info border border-info-subtle' ?> align-self-end mt-1 text-uppercase" style="font-size: 0.7rem;">
-                        <i class="bi <?= $currentUser['role'] === 'admin' ? 'bi-shield-check' : 'bi-person-badge' ?> me-1"></i><?= e($currentUser['role']) ?>
-                    </span>
-                </div>
-
-                <div class="dropdown">
-                    <button class="btn btn-outline-light rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle fs-5"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li class="px-3 py-2 border-bottom d-md-none">
-                            <div class="fw-bold"><?= e($currentUser['full_name']) ?></div>
-                            <small class="text-muted">@<?= e($currentUser['username']) ?> (<?= e($currentUser['role']) ?>)</small>
-                        </li>
-                        <li>
-                            <a class="dropdown-item text-danger d-flex align-items-center" href="logout.php">
-                                <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+<body>
+<a class="visually-hidden-focusable skip-link" href="#main-content">Đến nội dung chính</a>
+<nav class="navbar navbar-dark app-navbar sticky-top px-3 px-lg-4">
+    <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-outline-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu"><i class="bi bi-list"></i></button>
+        <a class="navbar-brand fw-bold m-0" href="<?= e(base_url('admin/index.php')) ?>"><i class="bi bi-intersect me-2"></i>Khách Hàng <span class="brand-accent">360</span></a>
+    </div>
+    <div class="d-flex align-items-center gap-2 text-white">
+        <a class="btn btn-sm btn-outline-light" href="<?= e(base_url('index.php')) ?>" target="_blank" title="Xem trang bán hàng công khai"><i class="bi bi-shop me-1"></i>Xem cửa hàng</a>
+        <span class="small d-none d-md-inline ms-2"><i class="bi bi-person-circle me-1"></i><?= e($_SESSION['user']['ho_ten'] ?? 'Quản trị viên') ?> (<?= ($_SESSION['user']['vai_tro'] ?? '') === 'admin' ? 'Admin' : 'Nhân viên' ?>)</span>
+        <form method="post" action="<?= e(base_url('logout.php')) ?>" class="m-0 ms-2">
+            <?= csrf_field() ?>
+            <button class="btn btn-sm btn-outline-danger text-white border-light" type="submit"><i class="bi bi-box-arrow-right me-1"></i>Đăng xuất</button>
+        </form>
     </div>
 </nav>
-
-<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
-    <div id="liveToast" class="toast align-items-center border-0 shadow-lg text-white" role="alert" aria-live="assertive" aria-atomic="true">
-        <div class="d-flex">
-            <div class="toast-body d-flex align-items-center fs-6">
-                <i id="toastIcon" class="bi me-2 fs-5"></i>
-                <span id="toastMessage">Thông báo</span>
-            </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+<div class="app-shell">
+    <?php require __DIR__ . '/sidebar.php'; ?>
+    <main id="main-content" class="app-main">
+        <div class="mb-4">
+            <div class="eyebrow">KHÔNG GIAN QUẢN TRỊ</div>
+            <h1 class="h3 fw-bold mb-1"><?= e($title) ?></h1>
+            <p class="text-secondary mb-0">Hệ thống quản lý khách hàng và đơn hàng trực tuyến.</p>
         </div>
-    </div>
-</div>
+        <?php if (isset($_SESSION['flash'])): $notification = $_SESSION['flash']; unset($_SESSION['flash']); ?>
+            <div id="flashMessage" class="alert alert-<?= e($notification['type']) ?> alert-dismissible fade show" role="alert">
+                <?= e($notification['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        <?php endif; ?>

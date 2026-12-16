@@ -1,180 +1,86 @@
 <?php
+declare(strict_types=1);
+require_once __DIR__ . '/includes/auth.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+// Đã đăng nhập thì chuyển thẳng vào trang quản trị
+if (!empty($_SESSION['user'])) {
+    redirect(base_url('admin/index.php'));
 }
-require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/config/auth.php';
 
-if (is_logged_in()) {
-    header('Location: ' . BASE_URL . 'index.php');
-    exit;
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $username = input($_POST, 'ten_dang_nhap');
+    $password = input($_POST, 'mat_khau');
+
+    if ($username === '' || $password === '') {
+        $error = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
+    } elseif (attempt_login($username, $password)) {
+        $target = ($_SESSION['user']['vai_tro'] ?? '') === 'admin'
+            ? base_url('admin/index.php')
+            : base_url('admin/index.php?page=donhang');
+        redirect($target);
+    } else {
+        $error = 'Tên đăng nhập hoặc mật khẩu không chính xác.';
+    }
 }
+
+$title = 'Đăng nhập quản trị';
 ?>
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-    <base href="<?= BASE_URL ?>">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng Nhập - CRM Pro</title>
-    <script>const BASE_URL = "<?= BASE_URL ?>";</script>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
-
-    <style>
-        body {
-            background: linear-gradient(135deg, #0d6efd 0%, #003e9c 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem;
-        }
-        .login-card {
-            max-width: 440px;
-            width: 100%;
-            background: #ffffff;
-            border-radius: 16px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-            padding: 2.5rem;
-        }
-        .account-hint-box {
-            background-color: #f8f9fa;
-            border-left: 4px solid #0d6efd;
-            border-radius: 6px;
-            padding: 12px;
-            font-size: 0.85rem;
-        }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title) ?> · Khách Hàng 360</title>
+    <link href="<?= e(base_url('assets/vendor/bootstrap/bootstrap.min.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>" rel="stylesheet">
+    <link href="<?= e(base_url('assets/css/style.css')) ?>" rel="stylesheet">
 </head>
-<body>
-
-<div class="login-card">
-    <div class="text-center mb-4">
-        <div class="d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle mb-3" style="width: 60px; height: 60px;">
-            <i class="bi bi-person-lines-fill fs-2"></i>
-        </div>
-        <h3 class="fw-bold mb-1">CRM <span class="text-primary">Pro</span></h3>
-        <p class="text-muted small">Hệ thống quản lý khách hàng doanh nghiệp</p>
-    </div>
-
-    <div id="loginAlert" class="alert alert-danger d-none py-2 small" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="alertMsg"></span>
-    </div>
-
-    <form id="loginForm">
-        <div class="mb-3">
-            <label for="username" class="form-label small fw-semibold">Tên đăng nhập</label>
-            <div class="input-group">
-                <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-person"></i></span>
-                <input type="text" class="form-control border-start-0 ps-0" id="username" name="username" placeholder="Nhập username..." required autofocus autocomplete="username">
+<body class="bg-light">
+<div class="login-page">
+    <div class="login-shell">
+        <div class="login-intro d-flex flex-column justify-content-between">
+            <div>
+                <div class="login-emblem mb-4"><i class="bi bi-intersect"></i></div>
+                <h1 class="h3 fw-bold text-white mb-2">Khách Hàng 360</h1>
+                <p class="text-white-50">Hệ thống quản lý khách hàng & đơn hàng trực tuyến. Đơn giản, tin cậy và hiệu quả.</p>
+            </div>
+            <div class="small text-white-50 border-top pt-3">
+                <strong>Tài khoản demo:</strong><br>
+                Quản trị viên: <code>admin</code> / <code>DemoBTL@2026</code><br>
+                Nhân viên: <code>staff1</code> / <code>DemoBTL@2026</code>
             </div>
         </div>
+        <div class="login-form-panel">
+            <h2 class="h4 fw-bold mb-1">Đăng nhập Quản trị</h2>
+            <p class="text-secondary small mb-4">Dành cho cán bộ quản lý và nhân viên vận hành</p>
 
-        <div class="mb-4">
-            <label for="password" class="form-label small fw-semibold">Mật khẩu</label>
-            <div class="input-group">
-                <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-lock"></i></span>
-                <input type="password" class="form-control border-start-0 ps-0" id="password" name="password" placeholder="Nhập password..." required autocomplete="current-password">
-                <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePassword">
-                    <i class="bi bi-eye"></i>
+            <?php if ($error): ?>
+                <div class="alert alert-danger py-2 small"><?= e($error) ?></div>
+            <?php endif; ?>
+
+            <form method="post" action="login.php" class="needs-validation" novalidate>
+                <?= csrf_field() ?>
+                <div class="mb-3">
+                    <label class="form-label" for="username">Tên đăng nhập</label>
+                    <input id="username" class="form-control" name="ten_dang_nhap" value="<?= e(input($_POST, 'ten_dang_nhap')) ?>" required autofocus autocomplete="username">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password">Mật khẩu</label>
+                    <input id="password" class="form-control" type="password" name="mat_khau" required autocomplete="current-password">
+                </div>
+                <button class="btn btn-primary w-100 py-2 mt-2" type="submit">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
                 </button>
+            </form>
+            <div class="text-center mt-4">
+                <a class="small text-decoration-none" href="<?= e(base_url('index.php')) ?>"><i class="bi bi-arrow-left me-1"></i>Về trang chủ cửa hàng</a>
             </div>
-        </div>
-
-        <button type="submit" id="btnLogin" class="btn btn-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2">
-            <span>Đăng Nhập</span>
-            <div id="loginSpinner" class="spinner-border spinner-border-sm d-none" role="status"></div>
-        </button>
-    </form>
-
-    <div class="account-hint-box mt-4">
-        <div class="fw-semibold text-primary mb-1"><i class="bi bi-info-circle me-1"></i> Tài khoản mẫu kiểm thử:</div>
-        <div class="d-flex justify-content-between text-muted mt-1">
-            <span><strong>Admin:</strong> admin</span>
-            <span><strong>Pass:</strong> admin123</span>
-        </div>
-        <div class="d-flex justify-content-between text-muted">
-            <span><strong>Staff:</strong> staff_nam</span>
-            <span><strong>Pass:</strong> staff123</span>
         </div>
     </div>
 </div>
-
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<script>
-$(document).ready(function() {
-    // Ẩn/Hiện mật khẩu
-    $('#togglePassword').on('click', function() {
-        const passInput = $('#password');
-        const icon = $(this).find('i');
-        if (passInput.attr('type') === 'password') {
-            passInput.attr('type', 'text');
-            icon.removeClass('bi-eye').addClass('bi-eye-slash');
-        } else {
-            passInput.attr('type', 'password');
-            icon.removeClass('bi-eye-slash').addClass('bi-eye');
-        }
-    });
-
-    // Xử lý gửi Form đăng nhập qua AJAX
-    $('#loginForm').on('submit', function(e) {
-        e.preventDefault();
-
-        const username = $('#username').val().trim();
-        const password = $('#password').val();
-        const alertBox = $('#loginAlert');
-        const btnLogin = $('#btnLogin');
-        const spinner = $('#loginSpinner');
-
-        if (!username || !password) {
-            alertBox.removeClass('d-none').find('#alertMsg').text('Vui lòng nhập đầy đủ thông tin!');
-            return;
-        }
-
-        // Bật loading
-        btnLogin.prop('disabled', true);
-        spinner.removeClass('d-none');
-        alertBox.addClass('d-none');
-
-        $.ajax({
-            url: 'api/auth.php',
-            type: 'POST',
-            dataType: 'json',
-            data: {
-                action: 'login',
-                username: username,
-                password: password
-            },
-            success: function(response) {
-                if (response.success) {
-                    window.location.href = response.data.redirect || 'index.php';
-                } else {
-                    alertBox.removeClass('d-none').find('#alertMsg').text(response.message);
-                    btnLogin.prop('disabled', false);
-                    spinner.addClass('d-none');
-                }
-            },
-            error: function(xhr) {
-                let msg = 'Đăng nhập thất bại. Vui lòng thử lại!';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    msg = xhr.responseJSON.message;
-                }
-                alertBox.removeClass('d-none').find('#alertMsg').text(msg);
-                btnLogin.prop('disabled', false);
-                spinner.addClass('d-none');
-            }
-        });
-    });
-});
-</script>
+<script src="<?= e(base_url('assets/vendor/bootstrap/bootstrap.bundle.min.js')) ?>"></script>
+<script src="<?= e(base_url('assets/js/app.js')) ?>"></script>
 </body>
 </html>

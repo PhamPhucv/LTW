@@ -1,0 +1,19 @@
+# Apache/XAMPP: không liệt kê thư mục và không công khai file SQL/tài liệu.
+Options -Indexes
+<FilesMatch "(?i)\.(sql|md|log|ini|env|docx|py)$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Giữ địa chỉ cũ khi chạy trên Apache, kể cả khi BTL nằm trong htdocs.
+    RewriteRule ^admin(?:/index\.php|/)?$ includes/quantri.php [END]
+    RewriteRule ^api/(admin|public)(?:/index\.php|/)?$ includes/api/$1.php [END]
+    RewriteRule ^print\.php$ donhang/in.php [END]
+    RewriteRule ^diagnostics/environment/?$ includes/diagnostics/check_env.php [END]
+
+    # Các tệp bên dưới chỉ được sử dụng nội bộ qua PHP.
+    RewriteRule ^(config|includes|khachhang|nhomkh|sanpham|donhang|pages|tools|tests|legacy|\.claude|crm-private|\.private-storage)(/|$) - [F,L,NC]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
