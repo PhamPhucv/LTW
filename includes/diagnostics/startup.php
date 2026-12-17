@@ -58,7 +58,7 @@ $dsn = "mysql:host=$host;port=$port;charset=utf8mb4";
 $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5];
 try {
     $pdo = null;
-    if ($local && $user === 'root' && getenv('DB_PASS') === false) {
+    if ($local && $user === 'root' && getenv('DB_PASS') === false && db_password() !== '') {
         try {
             $pdo = new PDO($dsn, $user, '', $options);
             $env['BTL_EMPTY_PASSWORD'] = '1';
@@ -66,7 +66,13 @@ try {
             if (!in_array($e->errorInfo[1] ?? 0, [1045, 1698], true)) throw $e;
         }
     }
-    $pdo ??= new PDO($dsn, $user, db_password(), $options);
+    try {
+        $pdo ??= new PDO($dsn, $user, db_password(), $options);
+    } catch (PDOException $e) {
+        if ((int) ($e->errorInfo[1] ?? 0) !== 1045) throw $e;
+        echo "[!] MySQL 1045. Không đăng nhập được với $user tại $host:$port.\n";
+        exit(45); // BAT sẽ hỏi mật khẩu và thử kết nối lại.
+    }
 
     // USE chỉ trả về 1049 nếu database không tồn tại. Không ghi đè khi chạy lại.
     try {

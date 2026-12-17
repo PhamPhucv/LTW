@@ -6,10 +6,11 @@ Website quản lý khách hàng dùng Bootstrap 5.3, PHP thuần và MySQL qua P
 
 1. Cài XAMPP 8.2 vào `C:\xampp` hoặc thư mục `xampp` ở gốc ổ khác. Nếu dùng đường dẫn riêng, đặt biến môi trường `XAMPP_HOME` trỏ tới thư mục cài đặt.
 2. Giải nén mã nguồn, mở thư mục chứa file BAT rồi nhấn đúp `chay_du_an.bat`. Không cần bật Apache. BAT tự bật MySQL nếu cần và chỉ nhập `database.sql` khi chưa có database `quan_ly_khach_hang` trên máy. Nếu database thiếu bảng, chương trình sẽ dừng để giữ nguyên dữ liệu.
+   Nếu gặp lỗi 1045, nhập mật khẩu của tài khoản MySQL hiện trên màn hình rồi nhấn Enter. Để trống nếu tài khoản không có mật khẩu. BAT che ký tự, cho thử tối đa 3 lần và không lưu mật khẩu vào file. Nếu vẫn lỗi, kiểm tra tên tài khoản và cổng MySQL.
 3. Giữ cửa sổ BAT mở. Dùng đường dẫn quản trị hiện trong cửa sổ, thường là [đăng nhập quản trị](http://127.0.0.1:8088/login.php). Nếu cổng bận, chương trình chọn cổng trống tiếp theo đến 8100. Tài khoản mẫu là `admin` với mật khẩu `DemoBTL@2026`.
 4. Chọn **Khách hàng**. Khi tập báo cáo, chỉ chỉnh sửa và xóa bản ghi mẫu do mình vừa tạo. Nhấn Ctrl+C để dừng web. MySQL vẫn chạy và có thể dừng trong XAMPP Control Panel khi không còn dùng.
 
-**Dữ liệu demo** gồm 15 khách hàng giả lập, 15 sản phẩm và 15 đơn hàng. Chỉ dùng tài khoản demo khi chạy cục bộ. Nếu MySQL có mật khẩu, đặt biến môi trường `DB_PASS` trước khi chạy BAT. Không đưa bản xuất dữ liệu thật vào Git.
+**Dữ liệu demo** gồm 15 khách hàng giả lập, 15 sản phẩm và 15 đơn hàng. Chỉ dùng tài khoản demo khi chạy cục bộ. Không đưa bản xuất dữ liệu thật vào Git.
 
 Nếu chạy bằng lệnh, mở PowerShell trong BTL và dùng `& 'C:\xampp\php\php.exe' -S 127.0.0.1:8088 router.php`. Với Apache XAMPP, đặt mã nguồn trong htdocs/BTL, giữ file `.htaccess` và bật mod_rewrite cùng AllowOverride All. Khi đó vào [localhost/BTL/login.php](http://localhost/BTL/login.php).
 
