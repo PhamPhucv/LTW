@@ -41,7 +41,15 @@ $host = getenv('DB_HOST') ?: '127.0.0.1';
 $local = in_array($host, ['localhost', '127.0.0.1'], true);
 $user = getenv('DB_USER') ?: 'root';
 $name = getenv('DB_NAME') ?: 'quan_ly_khach_hang';
-if ($local && $port === $mysqlPort && !listening($port)) {
+$private = in_array('--rieng', $argv, true);
+if ($private) {
+    require_once __DIR__ . '/private_db.php';
+    [$port, $privatePass, $dataDir] = startPrivateDatabase();
+    $local = true;
+    $host = '127.0.0.1';
+    $user = 'root';
+    $name = 'quan_ly_khach_hang';
+} elseif ($local && $port === $mysqlPort && !listening($port)) {
     if (!in_array('--wait', $argv, true)) exit(10);
     $deadline = time() + 25;
     while (!listening($port)) {
@@ -54,11 +62,22 @@ if ($local && $port === $mysqlPort && !listening($port)) {
 $env = getenv();
 $env['DB_PORT'] = (string) $port;
 $env['DB_HOST'] = $host;
+if ($private) {
+    $env['DB_USER'] = $user;
+    $env['DB_NAME'] = $name;
+    $env['DB_PASS'] = $privatePass;
+    $env['BTL_EMPTY_PASSWORD'] = '0';
+}
 $dsn = "mysql:host=$host;port=$port;charset=utf8mb4";
 $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5];
 try {
     $pdo = null;
-    if ($local && $user === 'root' && getenv('DB_PASS') === false && db_password() !== '') {
+    if ($private) {
+        $pdo = new PDO($dsn, $user, $privatePass, $options);
+        if (realpath($pdo->query('SELECT @@datadir')->fetchColumn()) !== realpath($dataDir)) {
+            stopStartup('Sai thư mục dữ liệu MariaDB riêng. Đã dừng trước khi nhập SQL.');
+        }
+    } elseif ($local && $user === 'root' && getenv('DB_PASS') === false && db_password() !== '') {
         try {
             $pdo = new PDO($dsn, $user, '', $options);
             $env['BTL_EMPTY_PASSWORD'] = '1';
@@ -71,7 +90,7 @@ try {
     } catch (PDOException $e) {
         if ((int) ($e->errorInfo[1] ?? 0) !== 1045) throw $e;
         echo "[!] MySQL 1045. Không đăng nhập được với $user tại $host:$port.\n";
-        exit(45); // BAT sẽ hỏi mật khẩu và thử kết nối lại.
+        exit(45); // BAT cho chọn nhập mật khẩu hoặc chạy database riêng.
     }
 
     // USE chỉ trả về 1049 nếu database không tồn tại. Không ghi đè khi chạy lại.
@@ -120,7 +139,7 @@ if ($i === 30) {
     stopStartup('Máy chủ PHP chưa sẵn sàng.');
 }
 echo "Trang chủ http://$address/\nQuản trị http://$address/login.php\n";
-echo "Tài khoản mẫu admin / DemoBTL@2026\nNhấn Ctrl+C để dừng web. MySQL tiếp tục chạy.\n";
+echo "Tài khoản mẫu admin / DemoBTL@2026\nNhấn Ctrl+C để dừng web. Nếu dùng MySQL có sẵn, dịch vụ đó tiếp tục chạy.\n";
 if (!getenv('BTL_NO_BROWSER')) {
     pclose(popen('start "" http://' . $address . '/', 'r'));
 }

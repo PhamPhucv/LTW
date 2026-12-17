@@ -26,6 +26,7 @@ set "PHP_BIN=php.exe"
 
 :ready
 set "TRIES=0"
+if /i "%~1"=="--rieng" goto private
 "%PHP_BIN%" includes\diagnostics\startup.php
 if "%errorlevel%"=="10" goto mysql
 goto done
@@ -37,10 +38,20 @@ echo Đang bật MySQL của XAMPP...
 start "MySQL - BTL" /min /d "%XAMPP_HOME%" "%XAMPP_HOME%\mysql\bin\mysqld.exe" --defaults-file=mysql\bin\my.ini --standalone
 "%PHP_BIN%" includes\diagnostics\startup.php --wait
 :done
-if "%errorlevel%"=="45" goto password
+if "%errorlevel%"=="45" goto options
 if errorlevel 1 goto fail
 exit /b 0
 
+:options
+echo.
+echo [1] Nhập mật khẩu MySQL để dùng máy chủ hiện tại.
+echo [2] Chạy database riêng cho bài tập bằng XAMPP, không cần mật khẩu máy chủ hiện tại.
+echo     Lần đầu nhập database.sql. Lần sau chọn 2 để dùng lại dữ liệu riêng.
+echo [Q] Thoát.
+choice /C 12Q /N /M "Chon 1, 2 hoac Q: "
+if errorlevel 3 exit /b 1
+if errorlevel 2 goto private
+if not errorlevel 1 exit /b 1
 :password
 if %TRIES% GEQ 3 (
     echo Đã thử 3 lần. Hãy kiểm tra tài khoản MySQL, mật khẩu và cổng kết nối.
@@ -55,6 +66,11 @@ rem Đọc trong PowerShell để mật khẩu không đi qua lệnh CMD hay fil
   "$env:BTL_EMPTY_PASSWORD=if ($key.Length -eq 0) {'1'} else {'0'}; $env:DB_PASS=[System.Net.NetworkCredential]::new('', $key).Password;" ^
   "& $env:PHP_BIN 'includes/diagnostics/startup.php' '--wait'; exit $LASTEXITCODE"
 goto done
+
+:private
+"%PHP_BIN%" includes\diagnostics\startup.php --rieng
+if errorlevel 1 goto fail
+exit /b 0
 
 :manual
 echo Hãy bật MySQL trong XAMPP Control Panel rồi chạy lại.
